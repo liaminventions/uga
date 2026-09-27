@@ -15,7 +15,7 @@ This third-generation speeder design is forked from the LandSpeeder project by N
 
 The main difference that sets this design apart from the previous projects is the use of EDFs (electric ducted fans) and curved thrust tubes. This allows for full rotor concealment and higher landspeed. 
 
-The curved thrust tube idea is inspired by [the Bladeless Drone by Stefano Rivellini](www.youtube.com/watch?v=5L6FSdUmEpg)
+The curved thrust tube idea is inspired by [the Bladeless Drone by Stefano Rivellini](https://www.youtube.com/watch?v=5L6FSdUmEpg)
 
 ![dRehmFlight Logo](https://github.com/nickrehm/dRehmFlight/blob/master/dRehmFlight%20Logo.png)
 
