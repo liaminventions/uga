@@ -243,9 +243,9 @@ float maxBankAngle_100thro = 25.0; // this is the maximum bank angle into a turn
 //If using CRSF, connect to pins 15 and 14 (rx3 and tx3, respectively.)
 //Pins 16 and 17 are reserved for LIDAR communication.  
 const int ch1Pin = 22; //throttle
-const int ch2Pin = 21; //ail
-const int ch3Pin = 20; //ele
-const int ch4Pin = 20; //rudd
+const int ch2Pin = 21; //ail (roll)
+const int ch3Pin = 20; //ele (pitch)
+const int ch4Pin = 20; //rudd (yaw)
 const int ch5Pin = 23; //gear (throttle cut)
 const int ch6Pin = 20; //aux1 (free aux channel)
 const int PPM_Pin = 15;
@@ -442,6 +442,9 @@ void setup() {
 //========================================================================================================================//
 //                                                       MAIN LOOP                                                        //                           
 //========================================================================================================================//
+
+
+// for checking whats left to do, go thru this in order!!  
                                                   
 void loop() {
   //Keep track of what time it is and how much time has elapsed since the last loop
@@ -549,11 +552,11 @@ void controlMixer() {
   // m6_command_scaled = 0;
 
   //uga_p mixing
-
+  
   // Stabilizers
   m1_command_scaled = motorFade * (-pitch_PID + alt_PID + hover_thro);                                                      // Front
-  m2_command_scaled = motorFade * (pitch_PID / fconst - roll_PID  + alt_PID / faltconst + hover_thro / faltconst);          // Back Left
-  m3_command_scaled = motorFade * (-pitch_PID / fconst + roll_PID + alt_PID / faltconst + hover_thro / faltconst);          // Back Right
+  m2_command_scaled = motorFade * (pitch_PID / fconst - roll_PID  + ((alt_PID + hover_thro) / faltconst));          // Back Left
+  m3_command_scaled = motorFade * (pitch_PID / fconst + roll_PID + ((alt_PID + hover_thro) / faltconst));          // Back Right
   m4_command_scaled = 0;
   m5_command_scaled = 0;
   m6_command_scaled = 0;
@@ -626,6 +629,7 @@ void controlAlt() {
   
 }
 
+// DONE
 
 void IMUinit() {
   //DESCRIPTION: Initialize IMU
@@ -672,6 +676,8 @@ void IMUinit() {
     mpu9250.setSrd(0); //sets gyro and accel read to 1khz, magnetometer read to 100hz
   #endif
 }
+
+// DONE
 
 void getIMUdata() {
   //DESCRIPTION: Request full dataset from IMU and LP filter gyro, accelerometer, and magnetometer data
@@ -739,6 +745,8 @@ void getIMUdata() {
   MagY_prev = MagY;
   MagZ_prev = MagZ;
 }
+
+// DONE
 
 void calculate_IMU_error() {
   //DESCRIPTION: Computes IMU accelerometer and gyro error on startup. Note: vehicle should be powered up on flat surface
@@ -811,6 +819,8 @@ void calculate_IMU_error() {
   Serial.println("Paste these values in user specified variables section and comment out calculate_IMU_error() in void setup.");
 }
 
+// DONE
+
 void calibrateAttitude() {
   //DESCRIPTION: Used to warm up the main loop to allow the madwick filter to converge before commands can be sent to the actuators
   //Assuming vehicle is powered up on level surface!
@@ -828,6 +838,8 @@ void calibrateAttitude() {
     loopRate(2000); //do not exceed 2000Hz
   }
 }
+
+// DONE
 
 void Madgwick(float gx, float gy, float gz, float ax, float ay, float az, float mx, float my, float mz, float invSampleFreq) {
   //DESCRIPTION: Attitude estimation through sensor fusion - 9DOF
@@ -949,6 +961,8 @@ void Madgwick(float gx, float gy, float gz, float ax, float ay, float az, float 
   yaw_IMU = -atan2(q1*q2 + q0*q3, 0.5f - q2*q2 - q3*q3)*57.29577951; //degrees
 }
 
+// DONE
+
 void Madgwick6DOF(float gx, float gy, float gz, float ax, float ay, float az, float invSampleFreq) {
   //DESCRIPTION: Attitude estimation through sensor fusion - 6DOF
   /*
@@ -1031,6 +1045,8 @@ void Madgwick6DOF(float gx, float gy, float gz, float ax, float ay, float az, fl
   yaw_IMU = -atan2(q1*q2 + q0*q3, 0.5f - q2*q2 - q3*q3)*57.29577951; //degrees
 }
 
+// check
+
 void getDesState() {
   //DESCRIPTION: Normalizes desired control values to appropriate values
   /*
@@ -1096,6 +1112,8 @@ template <typename T> float sgn(T val) {
     return (T(0) < val) - (val < T(0));
 }
 
+// DONE
+
 void controlANGLE() {
   //DESCRIPTION: Computes control commands based on state error (angle)
   /*
@@ -1147,6 +1165,8 @@ void controlANGLE() {
   error_yaw_prev = error_yaw;
   integral_yaw_prev = integral_yaw;
 }
+
+// DONE
 
 void controlANGLE2() {
   //DESCRIPTION: Computes control commands based on state error (angle) in cascaded scheme
@@ -1234,6 +1254,8 @@ void controlANGLE2() {
 
 }
 
+// DONE
+
 void controlRATE() {
   //DESCRIPTION: Computes control commands based on state error (rate)
   /*
@@ -1281,6 +1303,8 @@ void controlRATE() {
   error_yaw_prev = error_yaw;
   integral_yaw_prev = integral_yaw;
 }
+
+// DONE
 
 void scaleCommands() {
   //DESCRIPTION: Scale normalized actuator commands to values for ESC/Servo protocol
@@ -1377,7 +1401,7 @@ void getCommands() {
     {
       lastHeartbeatMs = millis();
       crsf.sendHeartbeat();
-    }  
+    }   
     channel_1_pwm = crsf.getChannel(1);
     channel_2_pwm = crsf.getChannel(2);
     channel_3_pwm = crsf.getChannel(3);
@@ -1395,10 +1419,12 @@ void getCommands() {
   channel_3_pwm = (1.0 - b)*channel_3_pwm_prev + b*channel_3_pwm;
   channel_4_pwm = (1.0 - b)*channel_4_pwm_prev + b*channel_4_pwm;
   channel_1_pwm_prev = channel_1_pwm;
-  channel_2_pwm_prev = channel_2_pwm;
+  channel_2_pwm_prev = channel_2_pwm;  
   channel_3_pwm_prev = channel_3_pwm;
   channel_4_pwm_prev = channel_4_pwm;
 }
+
+// DONE
 
 void failSafe() {
   //DESCRIPTION: If radio gives garbage values, set all commands to default values
@@ -1417,6 +1443,8 @@ void failSafe() {
   int check4 = 0;
   int check5 = 0;
   int check6 = 0;
+  int check7 = 0;
+  int check8 = 0;
 
   //Triggers for failure criteria
   if (channel_1_pwm > maxVal || channel_1_pwm < minVal) check1 = 1;
@@ -1425,9 +1453,11 @@ void failSafe() {
   if (channel_4_pwm > maxVal || channel_4_pwm < minVal) check4 = 1;
   if (channel_5_pwm > maxVal || channel_5_pwm < minVal) check5 = 1;
   if (channel_6_pwm > maxVal || channel_6_pwm < minVal) check6 = 1;
+  if (channel_7_pwm > maxVal || channel_7_pwm < minVal) check7 = 1;
+  if (channel_8_pwm > maxVal || channel_8_pwm < minVal) check8 = 1;
 
   //If any failures, set to default failsafe values
-  if ((check1 + check2 + check3 + check4 + check5 + check6) > 0) {
+  if ((check1 + check2 + check3 + check4 + check5 + check6 + check7 + check8) > 0) {
     channel_1_pwm = channel_1_fs;
     channel_2_pwm = channel_2_fs;
     channel_3_pwm = channel_3_fs;
@@ -1438,6 +1468,8 @@ void failSafe() {
     channel_8_pwm = channel_8_fs;
   }
 }
+
+// DONE
 
 void commandMotors() {
   //DESCRIPTION: Send pulses to motor pins, oneshot125 protocol
@@ -1497,7 +1529,9 @@ void commandMotors() {
       flagM6 = 1;
     } 
   }
-}
+}  
+
+// DONE
 
 void armMotors() {
   //DESCRIPTION: Sends many command pulses to the motors, to be used to arm motors in the void setup()
@@ -1510,7 +1544,9 @@ void armMotors() {
     commandMotors();
     delay(2);
   }
-}
+}  
+
+// DONE
 
 void calibrateESCs() {
   //DESCRIPTION: Used in void setup() to allow standard ESC calibration procedure with the radio to take place.
@@ -1563,7 +1599,9 @@ void calibrateESCs() {
       
       loopRate(2000); //Do not exceed 2000Hz, all filter parameters tuned to 2000Hz by default
    }
-}
+}  
+
+// DONE
 
 float floatFaderLinear(float param, float param_min, float param_max, float fadeTime, int state, int loopFreq){
   //DESCRIPTION: Linearly fades a float type variable between min and max bounds based on desired high or low state and time
@@ -1588,7 +1626,9 @@ float floatFaderLinear(float param, float param_min, float param_max, float fade
   param = constrain(param, param_min, param_max); //Constrain param within max bounds
   
   return param;
-}
+}  
+
+// DONE
 
 float floatFaderLinear2(float param, float param_des, float param_lower, float param_upper, float fadeTime_up, float fadeTime_down, int loopFreq){
   //DESCRIPTION: Linearly fades a float type variable from its current value to the desired value, up or down
@@ -1614,6 +1654,8 @@ float floatFaderLinear2(float param, float param_des, float param_lower, float p
   return param;
 }
 
+// DONE
+
 void switchRollYaw(int reverseRoll, int reverseYaw) {
   //DESCRIPTION: Switches roll_des and yaw_des variables for tailsitter-type configurations
   /*
@@ -1629,6 +1671,8 @@ void switchRollYaw(int reverseRoll, int reverseYaw) {
   yaw_des = reverseYaw*roll_des;
   roll_des = reverseRoll*switch_holder;
 }
+
+// DONE
 
 void throttleCut() {
   //DESCRIPTION: Directly set actuator outputs to minimum value if triggered
@@ -1657,6 +1701,8 @@ void throttleCut() {
     //s7_command_PWM = 0;
   }
 }
+
+// DONE
 
 void calibrateMagnetometer() {
   #if defined USE_MPU9250_SPI 
@@ -1705,6 +1751,8 @@ void calibrateMagnetometer() {
   while(1); //Halt code so it won't enter main loop until this function commented out
 }
 
+// DONE
+
 void loopRate(int freq) {
   //DESCRIPTION: Regulate main loop rate to specified frequency in Hz
   /*
@@ -1722,6 +1770,8 @@ void loopRate(int freq) {
     checker = micros();
   }
 }
+
+// DONE
 
 void loopBlink() {
   //DESCRIPTION: Blink LED on board to indicate main loop is running
@@ -1743,6 +1793,8 @@ void loopBlink() {
   }
 }
 
+// DONE
+
 void setupBlink(int numBlinks,int upTime, int downTime) {
   //DESCRIPTION: Simple function to make LED on board blink as desired
   for (int j = 1; j<= numBlinks; j++) {
@@ -1752,6 +1804,8 @@ void setupBlink(int numBlinks,int upTime, int downTime) {
     delay(upTime);
   }
 }
+
+// DONE
 
 void printRadioData() {
   if (current_time - print_counter > 10000) {
@@ -1767,13 +1821,15 @@ void printRadioData() {
     Serial.print(F(" CH5: "));
     Serial.print(channel_5_pwm);
     Serial.print(F(" CH6: "));
-    Serial.println(channel_6_pwm);
+    Serial.print(channel_6_pwm);
     Serial.print(F(" CH7: "));
-    Serial.println(channel_7_pwm);
+    Serial.print(channel_7_pwm);
     Serial.print(F(" CH8: "));
-    Serial.println(channel_8_pwm);
+    Serial.print(channel_8_pwm);
   }
 }
+
+// DONE
 
 void printDesiredState() {
   if (current_time - print_counter > 10000) {
@@ -1789,6 +1845,8 @@ void printDesiredState() {
   }
 }
 
+// DONE
+
 void printGyroData() {
   if (current_time - print_counter > 10000) {
     print_counter = micros();
@@ -1800,6 +1858,8 @@ void printGyroData() {
     Serial.println(GyroZ);
   }
 }
+
+// DONE
 
 void printAccelData() {
   if (current_time - print_counter > 10000) {
@@ -1813,6 +1873,8 @@ void printAccelData() {
   }
 }
 
+// DONE
+
 void printMagData() {
   if (current_time - print_counter > 10000) {
     print_counter = micros();
@@ -1824,6 +1886,8 @@ void printMagData() {
     Serial.println(MagZ);
   }
 }
+
+// DONE
 
 void printRollPitchYaw() {
   if (current_time - print_counter > 10000) {
@@ -1837,6 +1901,8 @@ void printRollPitchYaw() {
   }
 }
 
+// DONE
+
 void printPIDoutput() {
   if (current_time - print_counter > 10000) {
     print_counter = micros();
@@ -1848,6 +1914,8 @@ void printPIDoutput() {
     Serial.println(yaw_PID);
   }
 }
+
+// DONE
 
 void printMotorCommands() {
   if (current_time - print_counter > 10000) {
@@ -1866,6 +1934,8 @@ void printMotorCommands() {
     Serial.println(m6_command_PWM);
   }
 }
+
+// DONE
 
 void printServoCommands() {
   if (current_time - print_counter > 10000) {
@@ -1887,6 +1957,8 @@ void printServoCommands() {
   }
 }
 
+// DONE
+
 void printLoopRate() {
   if (current_time - print_counter > 10000) {
     print_counter = micros();
@@ -1898,6 +1970,8 @@ void printLoopRate() {
 //=========================================================================================//
 
 //HELPER FUNCTIONS
+
+// DONE
 
 float invSqrt(float x) {
   //Fast inverse sqrt for madgwick filter
